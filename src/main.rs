@@ -3,6 +3,7 @@ use glam::Quat;
 use stardust_xr_fusion::{
 	client::Client,
 	spatial::{Spatial, SpatialExt, Transform},
+	tracked::{Tracked, TrackedExt},
 };
 use std::ffi::CString;
 use ustr::ustr;
@@ -19,6 +20,8 @@ struct Args {
 	#[clap(short = 'r')]
 	yaw: Option<f32>,
 	command: Vec<String>,
+	#[clap(short, long)]
+	stage: bool,
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -27,9 +30,16 @@ async fn main() {
 	let (client, root) = Client::connect(&[])
 		.await
 		.expect("Unable to connect to server");
+
+	let ref_space = if args.stage {
+		Tracked::stage_spatial().await.unwrap()
+	} else {
+		root
+	};
+
 	let (_, spatial_ref) = Spatial::new(
 		&client,
-		&root,
+		&ref_space,
 		Transform::from_translation_rotation(
 			[args.x, args.y, args.z],
 			Quat::from_rotation_y(args.yaw.unwrap_or_default().to_radians()),
